@@ -3,21 +3,20 @@ package com.varun.SpringSecurity.config;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.NoOpPasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -25,6 +24,9 @@ public class SecurityConfig {
 
     @Autowired
     private UserDetailsService userDetailsService;
+
+    @Autowired
+    private JwtFilter jwtFilter;
 
     @Bean
     public AuthenticationProvider authenticationProvider() {
@@ -45,7 +47,7 @@ public class SecurityConfig {
 
         //disabling csrf and also making stateless using lambda
         //using lambda is preferred
-        new SecurityConfig().usingLambda(httpSecurity);
+        new SecurityConfig().usingLambda(httpSecurity, jwtFilter);
         //It is tedious to do it without lambda as seen
 //        new SecurityConfig().withoutLambda(httpSecurity);
 
@@ -94,13 +96,17 @@ public class SecurityConfig {
         httpSecurity.authorizeHttpRequests(custHttp);
     }
 
-    public void usingLambda(HttpSecurity httpSecurity) throws Exception {
+    public void usingLambda(HttpSecurity httpSecurity, JwtFilter jwtFilter) throws Exception {
         //disable csrf
         httpSecurity.csrf(customizer ->
                 customizer.disable());
 
         httpSecurity.authorizeHttpRequests(request ->
-                request.anyRequest().authenticated());
+                request
+                        .requestMatchers("register_user", "login")
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated());
 
         //to force a login form
 //        httpSecurity.formLogin(Customizer.withDefaults());
@@ -109,7 +115,14 @@ public class SecurityConfig {
 
         //When we are using stateless, it is for rest api, we don't need formLogin
         httpSecurity.sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
     }
 
 }

@@ -37,3 +37,22 @@ Summary till here:
 Bcrypt:
 1. It can be to user to encode passwords for security
 2. BCryptPasswordEncoder instance can be used to set the strength
+
+
+JSON web tokens (JWT) -
+1. Let's say we want to send a request to hello
+2. To do this we want to supply username and password and login
+3. Once the user logs in we want to create a new JWT token
+4. Refer login method in UserController and generateToken of JwtService
+5. In this example we are using HS256 and expiry of 3 minutes
+6. We need a secret key for this which we can generate
+7. For convenience and understanding, we are sending the token in the response
+8. Now for any subsequent api calls, we need to use this token to access APIs
+9. We can pass it as Authorization Bearer token
+10. On server side we have to validate the token
+11. This can be done by adding a filter before in the SecurityConfig - addFilterBefore
+12. In this we can pass the object of our custom JwtFilter
+13. This class should extend OncePerRequestFilter
+14. Override doFilterInternal method
+15. In this method we can write the logic to extract the username and validate the token
+16. 
